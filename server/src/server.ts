@@ -218,17 +218,60 @@ connection.onDidChangeWatchedFiles((_change) => {
 });
 
 connection.onHover((params: HoverParams): Promise<Hover> => {
-  // const { textDocument, position } = params;
-  // const doc = documents.get(textDocument.uri)!;
-  // console.log(position);
-  // const start = doc.positionAt(doc.offsetAt(position) - 5);
-  // const end = doc.positionAt(doc.offsetAt(position) + 5);
-  // const range = { start, end };
-  // // 获取当前光标所在的单词
-  // const word = doc.getText(range);
-  // console.log(word);
+  const { textDocument, position } = params;
+  const doc = documents.get(textDocument.uri)!;
+  const offset = doc.offsetAt(position);
+
+  // 获取光标所在的单词范围
+  const text = doc.getText();
+  let start = offset;
+  let end = offset;
+
+  // 向前查找单词起始位置（关键字由字母和数字组成）
+  while (start > 0 && /[A-Za-z0-9]/i.test(text[start - 1])) {
+    start--;
+  }
+  // 向后查找单词结束位置
+  while (end < text.length && /[A-Za-z0-9]/i.test(text[end])) {
+    end++;
+  }
+
+  const word = text.slice(start, end).toUpperCase();
+  if (!word) {
+    return Promise.resolve({ contents: [] });
+  }
+
+  // 在 keywords 中查找匹配项
+  const keyword = keywords.find((k) => k.label.toUpperCase() === word);
+  if (!keyword) {
+    return Promise.resolve({ contents: [] });
+  }
+
+  // 构造 hover 内容：detail + documentation
+  const contents: (string | { language: string; value: string })[] = [];
+  if (keyword.detail) {
+    contents.push({ language: "plaintext", value: keyword.detail });
+  }
+  if (keyword.documentation) {
+    // documentation 是模板字符串，去掉首尾空白
+    const docText = keyword.documentation.trim();
+    if (docText) {
+      contents.push(docText);
+    }
+  }
+
+  if (contents.length === 0) {
+    return Promise.resolve({ contents: [] });
+  }
+
+  const range = {
+    start: doc.positionAt(start),
+    end: doc.positionAt(end),
+  };
+
   return Promise.resolve({
-    contents: ["Hover测试"],
+    contents,
+    range,
   });
 });
 
