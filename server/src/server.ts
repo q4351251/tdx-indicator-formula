@@ -253,10 +253,12 @@ connection.onHover((params: HoverParams): Promise<Hover> => {
     contents.push({ language: "plaintext", value: keyword.detail });
   }
   if (keyword.documentation) {
-    // documentation 是模板字符串，去掉首尾空白
-    const docText = keyword.documentation.trim();
-    if (docText) {
-      contents.push(docText);
+    // 按换行符分割 documentation，过滤空行，逐行添加
+    const docLines = keyword.documentation.split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(line => line.length > 0);
+    for (const line of docLines) {
+      contents.push(line);
     }
   }
 
